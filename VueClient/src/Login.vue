@@ -6,7 +6,7 @@
       </div>
       <div class="yzm row justify-center">
         <q-input
-          placeholder="请输入密码"
+          placeholder="请输入密码，测试任意输入"
           v-model="password"
           style="width: 336px"
           :type="isPwd ? 'password' : 'text'"

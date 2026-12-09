@@ -140,18 +140,36 @@ function getRequestData(str: string): Uint8Array {
 async function readResult(buf: ArrayBuffer): Promise<string> {
   // 1字节压缩标志 + 4字节内容长度
   const arr = new Uint8Array(buf);
+  const view = new DataView(buf);
 
-  // 内容未压缩
-  if (arr[0] == 0) return new TextDecoder("utf-8").decode(arr.subarray(5));
+  // 包头校验：至少要有 1 + 4 = 5 字节
+  if (arr.byteLength < 5) {
+    throw new Error("包长度不足包头（至少5字节）");
+  }
 
-  // 内容压缩，解压
+  const compressFlag = view.getUint8(0);
+  // 👉 4字节长度：offset=1，大端 false；小端 true，按你后端协议选！
+  const payloadLen = view.getUint32(1, false);
+
+  // 校验：缓冲区剩余字节 >= payloadLen，防止半包
+  if (arr.byteLength < 5 + payloadLen) {
+    throw new Error("半包，数据不足");
+  }
+
+  // ✅ 严格截取 payload：只取 payloadLen 个字节，而不是 subarray(5) 吃到末尾
+  const payload = arr.subarray(5, 5 + payloadLen);
+
+  if (compressFlag === 0) {
+    return new TextDecoder("utf-8").decode(payload);
+  }
+
   // 1. 创建解压流
   const ds = new DecompressionStream("gzip");
 
   // 2. 把 Uint8Array 构造成可读流并 pipe 解压
   const stream = new ReadableStream({
     start(controller) {
-      controller.enqueue(arr.subarray(5));
+      controller.enqueue(payload);
       controller.close();
     },
   });
@@ -163,7 +181,6 @@ async function readResult(buf: ArrayBuffer): Promise<string> {
   const reader = dec.getReader();
   const decoder = new TextDecoder();
   let result = "";
-
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;

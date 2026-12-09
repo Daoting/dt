@@ -2,7 +2,7 @@
   <q-form
     ref="formRef"
     v-bind="$attrs"
-    class="col scroll-y"
+    class="col scroll-y fv-form"
     @submit.prevent="handleSubmit(onFormSubmit)"
   >
     <slot />
@@ -127,3 +127,12 @@ defineExpose({
   submit: handleSubmit(onFormSubmit),
 });
 </script>
+
+<style scoped>
+.fv-form {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(100vh - 112px);
+  overflow-y: auto;
+}
+</style>

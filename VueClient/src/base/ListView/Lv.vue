@@ -457,11 +457,7 @@ const sortFieldsList = computed<Array<{ key: string; label: string }>>(() => {
 });
 
 const listSortField = computed<string>(() => {
-  const direct =
-    typeof props.sortBy === "string" && props.sortBy ? props.sortBy : "";
-  if (direct) return direct;
-
-  return sortFieldsList.value[0]?.key ?? "";
+  return typeof props.sortBy === "string" ? props.sortBy : "";
 });
 
 const sortLabel = computed(() => {

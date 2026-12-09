@@ -178,3 +178,27 @@ export function isLetterInfo(val: unknown): val is LetterInfo {
     && o.sendTime instanceof Date
   );
 }
+
+export function formatDateToYmd(date: Date): string | null {
+  if (isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(date).replace(/\//g, '-');
+}
+
+export function formatDateToYmdHm(date: Date): string {
+  if (isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false // 24小时制，关闭上午/下午
+  }).formatToParts(date);
+
+  const obj = Object.fromEntries(parts.map(p => [p.type, p.value]));
+  return `${obj.year}-${obj.month}-${obj.day} ${obj.hour}:${obj.minute}`;
+}

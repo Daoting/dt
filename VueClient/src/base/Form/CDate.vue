@@ -25,6 +25,7 @@
     <q-menu
       v-model="showPopup"
       :target="wrapperRef"
+      no-parent-event
       :disable-parent-pointer-events="false"
       class="cdate-popup"
     >
@@ -138,6 +139,16 @@ const showPopup = ref(false);
 const dateValue = ref<string>("");
 const timeValue = ref<string>("");
 
+const getDatePart = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate(),
+  ).padStart(2, "0")}`;
+
+const getTimePart = (date: Date): string =>
+  `${String(date.getHours()).padStart(2, "0")}:${String(
+    date.getMinutes(),
+  ).padStart(2, "0")}`;
+
 const iconName = computed(() => {
   if (props.mode === "time") return "access_time";
   return "event";
@@ -152,8 +163,13 @@ const parseValue = (raw: unknown) => {
 
   let str: string;
   if (raw instanceof Date) {
-    const dateStr = raw.toISOString().substring(0, 10);
-    const timeStr = raw.toTimeString().substring(0, 5);
+    if (Number.isNaN(raw.getTime())) {
+      dateValue.value = "";
+      timeValue.value = "";
+      return;
+    }
+    const dateStr = getDatePart(raw);
+    const timeStr = getTimePart(raw);
     if (props.mode === "date") {
       str = dateStr;
     } else if (props.mode === "time") {
@@ -163,18 +179,27 @@ const parseValue = (raw: unknown) => {
     }
   } else {
     str = String(raw);
+    const zonedDateTime = str.match(
+      /^(\d{4}-\d{2}-\d{2})[T ](.+)(Z|[+-]\d{2}:?\d{2})$/i,
+    );
+    if (zonedDateTime) {
+      const date = new Date(str.replace(" ", "T"));
+      if (!Number.isNaN(date.getTime())) {
+        str = `${getDatePart(date)} ${getTimePart(date)}`;
+      }
+    }
   }
 
+  const [datePart = "", timePart = ""] = str.split(/[ T]/);
   if (props.mode === "date") {
-    dateValue.value = str;
+    dateValue.value = datePart;
     timeValue.value = "";
   } else if (props.mode === "time") {
     dateValue.value = "";
-    timeValue.value = str;
+    timeValue.value = timePart || datePart;
   } else {
-    const parts = str.split(" ");
-    dateValue.value = parts[0] ?? "";
-    timeValue.value = parts[1] ?? "";
+    dateValue.value = datePart;
+    timeValue.value = timePart;
   }
 };
 
@@ -205,7 +230,7 @@ const commit = () => {
   let output: string | Date = combined;
 
   if (props.mode === "date") {
-    output = dateValue.value ? new Date(dateValue.value) : combined;
+    output = dateValue.value;
   } else if (props.mode === "datetime") {
     output =
       dateValue.value && timeValue.value
